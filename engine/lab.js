@@ -46,7 +46,7 @@ import {createPlanetView} from './planet-view.js';
 import {createKiArt} from './ki-art.js';
 import {createKaiArt} from './kai-planet.js';
 import {createSceneFastForward,sceneFastForwardRate} from './scene-fast-forward.js';
-import {fetchDefaultRom,validateRom} from './rom-loader.js';
+import {fetchDefaultRom,validateRom,cacheRom,cachedRom,forgetRom} from './rom-loader.js';
 import {createDragonRadar} from './dragon-radar.js';
 import {createScouter} from './scouter.js';
 import {createNativeStatus} from './native-status.js';
@@ -362,19 +362,47 @@ async function quickStart(kind){
 }
 
 const boot=originalMode?bootOriginal:bootPotos;
+let rememberedRom=null;
 async function loadDefault(){
   $('boot-local').disabled=true;$('rom-file').disabled=true;
+  if($('boot-forget'))$('boot-forget').hidden=true;
   $('boot-status').textContent='Loading game…';
   const found=await fetchDefaultRom();
   if(found){try{await boot(found.bytes);return;}catch{/* The boot status explains the error. */}}
-  else $('boot-status').textContent='Choose your Secret of Mana (USA) ROM to play. It stays in this browser.';
-  $('boot-local').textContent='Choose ROM';$('boot-local').disabled=false;$('rom-file').disabled=false;
+  const cached=await cachedRom();
+  if(cached){
+    rememberedRom=cached;
+    $('boot-status').textContent='Your Secret of Mana (USA) ROM is remembered on this device.';
+    $('boot-local').textContent='Play';
+    if($('boot-forget'))$('boot-forget').hidden=false;
+  }else{
+    rememberedRom=null;
+    $('boot-status').textContent='Choose your Secret of Mana (USA) ROM to play. It stays in this browser.';
+    $('boot-local').textContent='Choose ROM';
+  }
+  $('boot-local').disabled=false;$('rom-file').disabled=false;
 }
 // The main player checks automatically; the developer Potos entry checks
 // when Start is pressed because building its shortcut takes several seconds.
 let defaultChecked=originalMode;
-$('boot-local').addEventListener('click',()=>{if(defaultChecked)$('rom-file').click();else{defaultChecked=true;loadDefault();}});
-$('rom-file').addEventListener('change',async e=>{try{if(e.target.files[0])await boot(new Uint8Array(await e.target.files[0].arrayBuffer()));}catch{}});
+$('boot-local').addEventListener('click',()=>{
+  if(rememberedRom){boot(rememberedRom).catch(()=>{});return;}
+  if(defaultChecked)$('rom-file').click();else{defaultChecked=true;loadDefault();}
+});
+$('boot-forget')?.addEventListener('click',async()=>{
+  await forgetRom();rememberedRom=null;
+  $('boot-forget').hidden=true;
+  $('boot-local').textContent='Choose ROM';
+  $('boot-status').textContent='Choose your Secret of Mana (USA) ROM to play. Your in-game saves are kept.';
+});
+$('rom-file').addEventListener('change',async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    await boot(new Uint8Array(await file.arrayBuffer()));
+    if(originalRom){rememberedRom=originalRom;await cacheRom(originalRom);}
+  }catch{}
+  e.target.value='';
+});
 for(const id of ['goku-enabled','power-enabled','super-enabled'])$(id).addEventListener('change',configure);
 $('native-fly').addEventListener('click',fly);$('native-toggle').addEventListener('click',()=>running?pause():play());$('native-resume').addEventListener('click',play);
 $('native-save').addEventListener('click',saveCheckpoint);$('native-restore').addEventListener('click',restoreCheckpoint);

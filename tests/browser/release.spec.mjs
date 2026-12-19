@@ -18,10 +18,10 @@ async function publicBuild(page,{defaultRom=false,start=''}={}){
  });
  await page.goto(origin+(start?`?start=${start}`:''));await page.waitForFunction(()=>window.mana);return{requests,errors};
 }
-test('public subdirectory build starts with a ROM chooser and rejects unsupported files locally',async({page})=>{
+test('public subdirectory build starts with a ROM chooser without network ROM requests and rejects unsupported files locally',async({page})=>{
  const {requests,errors}=await publicBuild(page);await expect(page.getByRole('button',{name:'Choose ROM',exact:true})).toBeEnabled();
  expect(await page.evaluate(()=>mana.ready)).toBe(false);expect(requests.some(r=>r.url.includes('local-rom'))).toBe(false);
- expect(requests.some(r=>r.url===origin+'rom/secret-of-mana-us.sfc')).toBe(true);
+ expect(requests.some(r=>/\.(?:sfc|smc)(?:\?|$)/i.test(r.url))).toBe(false);
  const version=await page.locator('#build-id').textContent();expect(version).toMatch(/^[a-f0-9]{10}$/);
  const modules=requests.filter(r=>/\.(?:js|mjs)$/.test(new URL(r.url).pathname));expect(modules.length).toBeGreaterThan(10);
  expect(modules.every(r=>new URL(r.url).searchParams.get('v')===version)).toBe(true);
@@ -38,23 +38,14 @@ test('public subdirectory build boots a locally chosen ROM without uploading it'
  const rendered=await page.evaluate(()=>{mana.pause();mana.run(900);return mana.pixels.some((v,i)=>i%4!==3&&v>0);});expect(rendered).toBe(true);
  expect(requests.some(r=>r.url.includes('local-rom'))).toBe(false);expect(requests.every(r=>r.method==='GET')).toBe(true);expect(errors).toEqual([]);
 });
-test('public subdirectory build automatically boots a valid ROM at the default path',async({page})=>{
- const {requests,errors}=await publicBuild(page,{defaultRom:true});await page.waitForFunction(()=>mana.ready);
- await expect(page.locator('#boot-screen')).toBeHidden();
- expect(requests.filter(r=>r.url===origin+'rom/secret-of-mana-us.sfc')).toHaveLength(1);
- expect(requests.some(r=>r.url.includes('local-rom'))).toBe(false);expect(requests.every(r=>r.method==='GET')).toBe(true);expect(errors).toEqual([]);
-});
 test.describe('phone startup',()=>{
  test.use({hasTouch:true,isMobile:true,viewport:{width:390,height:640}});
- test('public subdirectory build starts on a phone without a file picker',async({page})=>{
-  const {requests,errors}=await publicBuild(page,{defaultRom:true});await page.waitForFunction(()=>mana.ready);
-  await expect(page.locator('#boot-screen')).toBeHidden();
-  await expect(page.locator('#native-save')).toBeHidden();await expect(page.locator('#native-restore')).toBeHidden();
-  await expect(page.locator('#touch-main')).toBeVisible();
-  await page.locator('.touch-pad [data-snes="3"]').tap();
-  const rendered=await page.evaluate(()=>{mana.pause();mana.run(900);return{pixels:mana.pixels.some((v,i)=>i%4!==3&&v>0),overflow:document.documentElement.scrollWidth>innerWidth};});
-  expect(rendered).toEqual({pixels:true,overflow:false});
-  expect(requests.filter(r=>r.url===origin+'rom/secret-of-mana-us.sfc')).toHaveLength(1);
+ test('public subdirectory build opens the local ROM chooser cleanly on a phone',async({page})=>{
+  const {requests,errors}=await publicBuild(page);
+  await expect(page.getByRole('button',{name:'Choose ROM',exact:true})).toBeEnabled();
+  await expect(page.locator('#boot-screen')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+  expect(requests.some(r=>/\.(?:sfc|smc)(?:\?|$)/i.test(r.url))).toBe(false);
   expect(requests.some(r=>r.url.includes('local-rom'))).toBe(false);expect(errors).toEqual([]);
  });
 });
