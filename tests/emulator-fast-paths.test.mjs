@@ -1,4 +1,4 @@
-import test from 'node:test';
+import {test as rawTest} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import vm from 'node:vm';
@@ -7,7 +7,9 @@ import {restore,hash} from '../engine/state.js';
 // The SnesJs core has three bypasses for speed: batched idle master cycles,
 // a scanline compositor, and gates that skip mod hook chains where no hook
 // can act. Each must be indistinguishable from the original slow path.
-const rom=new Uint8Array(readFileSync('rom/secret-of-mana-us.sfc'));
+const romPath='.local/rom/secret-of-mana-us.sfc';
+const rom=existsSync(romPath)?new Uint8Array(readFileSync(romPath)):null;
+const test=(name,fn)=>rawTest(name,{skip:!rom&&'Local US ROM required'},fn);
 function core(){
  const context={console,Uint8Array,Uint8ClampedArray,Uint16Array,Int8Array,Int16Array,Uint32Array,Int32Array,Float32Array,Float64Array,ArrayBuffer,Math,Map,clearArray:a=>a.fill(0),log:()=>{},getByteRep:x=>x.toString(16),getWordRep:x=>x.toString(16),getLongRep:x=>x.toString(16)};
  vm.createContext(context);

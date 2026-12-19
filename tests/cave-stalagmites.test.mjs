@@ -1,14 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {readMap,readTileset} from '../tools/rom/rom.mjs';
 import {caveStalagmites,stalagmiteLatches,stalagmiteTileset,stalagmiteAt} from '../engine/cave-stalagmites.js';
 import {createNativePlants} from '../engine/native-plants.js';
 import {createNativeLocalFlight} from '../engine/native-local-flight.js';
 
-let rom=new Uint8Array(readFileSync('rom/secret-of-mana-us.sfc'));if(rom.length%0x8000===512)rom=rom.slice(512);
+const romPath='.local/rom/secret-of-mana-us.sfc';
+const local={skip:!existsSync(romPath)};
+let rom=existsSync(romPath)?new Uint8Array(readFileSync(romPath)):null;if(rom&&rom.length%0x8000===512)rom=rom.slice(512);
 const word=a=>rom[a]|rom[a+1]<<8;
-const tileset=readTileset(rom,stalagmiteTileset);
+const tileset=rom?readTileset(rom,stalagmiteTileset):null;
 // Static descriptor (C0:B0000 collision types): flags, behaviour, code, replacement.
 const desc=meta=>Array.from(rom.subarray(0xb0000+tileset.collision[meta]*4,0xb0004+tileset.collision[meta]*4));
 // BG1 walkability as the native collision treats it: heights 1/2 exclusive,
@@ -25,7 +27,7 @@ function regions(map,over=new Map()){
  return{id,exits};
 }
 
-test('every decorative cave stalagmite matches the cartridge, its floor and a closed neighbourhood',()=>{
+test('every decorative cave stalagmite matches the cartridge, its floor and a closed neighbourhood',local,()=>{
  for(const o of caveStalagmites){
   const map=readMap(rom,o.map),{width:W,layers}=map.composite,label=`map ${o.map} ${JSON.stringify(o.cells[0])}`;
   assert.equal(map.header.tileset16,stalagmiteTileset,label);assert.equal(map.header.layer1UsesForegroundTiles,false,'BG1 tile ids are metatiles');
@@ -86,7 +88,7 @@ function machine(id,flags={}){
  return{ram,snes,plants,flight,cuts,drain,tile:(x,y)=>ram[0x10000+y*128+x]};
 }
 
-test("one punch or wave breaks Watts's whole stalagmite to the retail opened floor and marks the latch",()=>{
+test("one punch or wave breaks Watts's whole stalagmite to the retail opened floor and marks the latch",local,()=>{
  const watts=caveStalagmites[0];
  for(const[policy,x,y,length]of[['objects',20,12,28],['beam',20,13,200],['super-beam',21,12,640]]){
   const m=machine(294);
@@ -112,7 +114,7 @@ test("one punch or wave breaks Watts's whole stalagmite to the retail opened flo
  assert.equal(m.cuts.filter(c=>!c.replayed).length,2,'replays do not count as new cuts');
 });
 
-test('Dwarf Village plaza stalagmites break whole to the plaza floor and stay ordinary scenery',()=>{
+test('Dwarf Village plaza stalagmites break whole to the plaza floor and stay ordinary scenery',local,()=>{
  for(const o of caveStalagmites.filter(o=>o.map===287)){
   const m=machine(287),[tx,ty]=o.cells.at(-1);
   m.plants.enqueueTiles([{tx,ty,layer:0}],{policy:'objects'});m.drain();

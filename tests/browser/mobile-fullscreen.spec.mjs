@@ -1,6 +1,8 @@
 import {test,expect} from '@playwright/test';
+import {existsSync} from 'node:fs';
 
 async function load(page){
+ test.skip(!existsSync('.local/rom/secret-of-mana-us.sfc'),'Requires local ROM.');
  await page.goto('/');await page.waitForFunction(()=>window.mana?.ready);await page.evaluate(()=>mana.pause());
 }
 async function expectFits(page){

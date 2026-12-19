@@ -6,7 +6,7 @@
 
 **Secret of Goku** drops Goku into Secret of Mana's SNES action RPG. Explore its world, travel with companions, and solve problems with punches, flight, Instant Transmission, and wildly excessive amounts of ki.
 
-**[Play in your browser](https://mikolalysenko.github.io/secret-of-goku/)** · **[Native downloads](https://github.com/mikolalysenko/secret-of-goku/releases)** · **[Watch the teaser](https://www.youtube.com/watch?v=5lp2piNqMsg)**
+**[Play in your browser](https://mikolalysenko.github.io/secret-of-goku/)** · **[SNES IPS patch 0.3.1](https://github.com/mikolalysenko/secret-of-goku/releases/tag/snes-v0.3.1)** · **[Watch the teaser](https://www.youtube.com/watch?v=5lp2piNqMsg)**
 
 **[SNES IPS patch 0.3.1](https://github.com/mikolalysenko/secret-of-goku/releases/tag/snes-v0.3.1):** a standalone cartridge port for a headerless Secret of Mana (USA) ROM. Includes patching instructions and SNES controls; crowded scenes still have slowdowns.
 
@@ -26,19 +26,11 @@
 
 ## Play
 
-Native releases are self-contained, include the ROM, and run offline. Download the build for your device, extract it, and launch the game:
+Open **[mikolalysenko.github.io/secret-of-goku](https://mikolalysenko.github.io/secret-of-goku/)** and choose your own **Secret of Mana (USA)** ROM (`.sfc` or `.smc`). No ROM is hosted or uploaded — your file is validated locally in your browser and remembered on your device so returning visits can start with one click.
 
-| Device | Download |
-| --- | --- |
-| Windows PC | Windows x64 ZIP |
-| Mac | macOS arm64 ZIP for Apple silicon; x64 ZIP for Intel |
-| Linux PC | Linux x64 AppImage or tar.gz |
-| Steam Deck | Steam Deck x64 AppImage or tar.gz |
-| Bazzite | Bazzite x64 AppImage or tar.gz |
+The browser player supports keyboard, gamepads, and phone touch controls. In-game battery saves and checkpoints stay in your browser even if you choose a different ROM.
 
-On Steam Deck or Bazzite, add the game to Steam in Desktop Mode and use the **Gamepad** controller template. The handheld builds start fullscreen. [Launch instructions and save locations](desktop/PLAYING.md).
-
-The browser version starts automatically and supports keyboard, controllers, and phone touch controls. Open the play link and tap Start to begin.
+To play in a standalone SNES emulator, download the **[SNES IPS patch 0.3.1](https://github.com/mikolalysenko/secret-of-goku/releases/tag/snes-v0.3.1)** and apply it to your own headerless Secret of Mana (USA) ROM.
 
 ## Controls
 
